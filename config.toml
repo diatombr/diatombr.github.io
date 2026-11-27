@@ -133,6 +133,12 @@ enableRobotsTXT = true
     weight = 4
 
   [[menu.main]]
+    identifier = "especies"
+    name = "Espécies"
+    url = "/especies/"
+    weight = 5
+
+  [[menu.main]]
     identifier = "contact"
     name = "Contato"
     url = "/contact/"
@@ -221,6 +227,12 @@ enableRobotsTXT = true
       weight = 4
 
     [[languages.en.menus.main]]
+      identifier = "especies"
+      name = "Species"
+      url = "/en/especies/"
+      weight = 5
+
+    [[languages.en.menus.main]]
       identifier = "contact"
       name = "Contact"
       url = "/en/contact/"
@@ -299,6 +311,12 @@ enableRobotsTXT = true
       name = "Artículos"
       url = "/es/novidades/"
       weight = 4
+
+    [[languages.es.menus.main]]
+      identifier = "especies"
+      name = "Especies"
+      url = "/es/especies/"
+      weight = 5
 
     [[languages.es.menus.main]]
       identifier = "contact"

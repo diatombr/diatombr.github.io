@@ -1,0 +1,233 @@
+{{ define "main" }}
+{{/* Mapa das espécies de diatomáceas descritas no Brasil.
+   Dados: assets/especies.csv (";", uma linha por espécie/artigo), mantido pela Rede;
+   scripts/especies.py acrescenta sugestões com revisado = "não".
+   No site publicado só entram linhas com revisado = "sim". No servidor local
+   (serve_site / hugo server) as não revisadas também aparecem, para revisão. */}}
+{{ $rascunho := hugo.IsServer }}
+{{ $linhas := slice }}
+{{ with resources.Get "especies.csv" }}
+  {{ range $i, $r := . | transform.Unmarshal (dict "delimiter" ";") }}
+    {{ if and (gt $i 0) (ge (len $r) 9) }}
+      {{ $revisado := in (slice "sim" "s" "yes" "sí") (lower (trim (index $r 8) " ")) }}
+      {{ if and (index $r 3) (index $r 4) (or $revisado $rascunho) }}
+        {{ $linhas = $linhas | append (dict
+            "especie" (index $r 0) "local" (index $r 1) "uf" (index $r 2)
+            "lat" (float (replace (index $r 3) "," ".")) "lon" (float (replace (index $r 4) "," "."))
+            "ano" (index $r 5) "titulo" (index $r 6) "link" (index $r 7) "revisado" $revisado) }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+{{/* estilo antes do mapa: o Leaflet mede a altura do contêiner ao iniciar */}}
+<style>
+.sp-page { max-width: 1280px; margin: 0 auto; padding: 0 1rem 2rem; }
+.sp-sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sp-stage { position: relative; }
+.sp-map {
+  /* tela inteira abaixo do menu (124px) */
+  height: calc(100vh - 124px);
+  height: calc(100svh - 124px);
+  min-height: 480px;
+  max-height: 960px;
+  background: #fff; /* mesma cor da página: o mapa não tem "moldura" */
+  z-index: 0; /* abaixo do menu e da busca */
+  font-family: inherit;
+}
+.sp-map .leaflet-control-zoom { border: 0; box-shadow: 0 2px 8px rgba(5,51,61,.12); border-radius: 10px; overflow: hidden; }
+.sp-map .leaflet-control-zoom a { color: #05333d; border-color: #eef2f0; width: 32px; height: 32px; line-height: 30px; }
+.sp-map .leaflet-control-attribution { background: transparent; color: #9ca3af; font-size: 10px; }
+.sp-map .sp-tip {
+  background: #05333d;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(5,51,61,.25);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+}
+.sp-map .sp-tip::before { border-top-color: #05333d; }
+.sp-popup-wrap .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 12px 32px rgba(5,51,61,.2); }
+.sp-popup-wrap .leaflet-popup-content { margin: 14px 16px; }
+/* dica discreta: canto inferior esquerdo no computador (acima do crédito do IBGE);
+   no celular vai para o topo, longe da seta "voltar ao topo" */
+.sp-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 30px;
+  z-index: 500;
+  max-width: min(360px, calc(100% - 80px));
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 2px 10px rgba(5,51,61,.1);
+  font-size: .82rem;
+  color: #4b5563;
+  text-align: left;
+  pointer-events: none;
+}
+.sp-hint-touch { display: none; }
+@media (hover: none) {
+  .sp-hint-mouse { display: none; }
+  .sp-hint-touch { display: inline; }
+}
+.sp-draft-note { display: block; color: #b45309; font-size: .75rem; }
+.sp-map .sp-home { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #05333d; background: #fff; cursor: pointer; border: 0; font-size: 14px; }
+.sp-map .sp-home:hover { background: #f4f4f4; }
+.sp-empty-title { font-size: 2rem; font-weight: 700; color: #05333d; margin: 3rem 0 1rem; }
+.sp-empty { padding: 2rem; text-align: center; color: #6b7280; background: #f9fafb; border-radius: 12px; margin-bottom: 3rem; }
+.sp-popup-title { display: block; color: #05333d; font-size: 1rem; }
+.sp-popup-count { display: inline-block; margin: .25rem 0 .6rem; padding: 1px 8px; border-radius: 99px; background: #e8f5e9; color: #0a7f18; font-size: .75rem; font-weight: 700; }
+.sp-popup ul { margin: 0; padding: 0; list-style: none; }
+.sp-popup li + li { border-top: 1px solid #eef2f0; }
+.sp-popup a { display: block; padding: .45rem 0; color: #374151; font-size: .82rem; line-height: 1.35; }
+.sp-popup a em { display: block; color: #05333d; font-weight: 700; font-size: .9rem; }
+.sp-popup a:hover span { color: #0a7f18; text-decoration: underline; }
+@media (max-width: 640px) {
+  .sp-page { padding: 0 0 1rem; }
+  /* no celular o Brasil é limitado pela largura: altura no formato dele, sem faixas vazias */
+  .sp-map { height: min(calc(100svh - 124px), 118vw); min-height: 0; }
+  .sp-hint { top: 12px; bottom: auto; }
+}
+</style>
+
+<div class="sp-page">
+  {{/* título fora da tela: o mapa fala por si, mas leitores de tela e buscadores ainda o leem */}}
+  <h1 class="sp-sr">{{ .Title }}</h1>
+
+  {{ if $linhas }}
+  <div class="sp-stage">
+    <div id="sp-map" class="sp-map" role="region" aria-label="{{ i18n "speciesMap" }}"></div>
+    <p class="sp-hint" aria-hidden="true">
+      <span class="sp-hint-mouse">{{ i18n "speciesHint" }}</span>
+      <span class="sp-hint-touch">{{ i18n "speciesHintTouch" }}</span>
+      {{ if $rascunho }}<span class="sp-draft-note">{{ i18n "speciesDraftNote" }}</span>{{ end }}
+    </p>
+  </div>
+
+  {{/* os pontos do mapa não recebem foco pelo teclado: a mesma informação em lista, só para leitores de tela */}}
+  <ul class="sp-sr">
+    {{ range sort $linhas "ano" "desc" }}
+    <li><a href="{{ .link }}">{{ with .especie }}{{ . }} — {{ end }}{{ .local }}{{ with .uf }} ({{ . }}){{ end }}, {{ .ano }}: {{ .titulo }}</a></li>
+    {{ end }}
+  </ul>
+  {{ else }}
+  <h2 class="sp-empty-title">{{ .Title }}</h2>
+  <p class="sp-empty">{{ i18n "speciesEmpty" }}</p>
+  {{ end }}
+</div>
+
+{{ if $linhas }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  var dados = {{ $linhas | jsonify | safeJS }};
+  var t = {
+    one: {{ i18n "speciesOne" }}, many: {{ i18n "speciesMany" }}
+  };
+  // paleta da identidade visual
+  var COR = { verde: "#0a7f18", petroleo: "#05333d", amarelo: "#ffd731", terra: "#e4ece6", fundo: "#f5f8f6" };
+
+  // um ponto por localidade; área do círculo proporcional ao nº de espécies
+  var grupos = {};
+  dados.forEach(function (d) {
+    var k = d.local + "|" + d.lat + "|" + d.lon;
+    (grupos[k] = grupos[k] || { local: d.local, uf: d.uf, lat: d.lat, lon: d.lon, itens: [] }).itens.push(d);
+  });
+  var lista = Object.keys(grupos).map(function (k) { return grupos[k]; });
+  lista.sort(function (a, b) { return b.itens.length - a.itens.length; }); // grandes embaixo, pequenos por cima
+  var raio = function (n) { return 6 * Math.sqrt(n); };
+
+  var mapa = L.map("sp-map", {
+    scrollWheelZoom: false, zoomSnap: .1, zoomDelta: .5, zoomControl: false, attributionControl: false
+  });
+  L.control.zoom({ position: "topright" }).addTo(mapa);
+  L.control.attribution({ position: "bottomleft", prefix: false }).addAttribution("Malha: IBGE").addTo(mapa);
+  // roda do mouse só depois de clicar no mapa: não "prende" a rolagem da página
+  mapa.on("click focus", function () { mapa.scrollWheelZoom.enable(); });
+  mapa.on("mouseout blur", function () { mapa.scrollWheelZoom.disable(); });
+
+  function el(tag, cls, texto) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (texto) n.textContent = texto;
+    return n;
+  }
+  function contagem(n) { return n === 1 ? t.one : t.many.replace("%d", n); }
+
+  fetch({{ "geo/brasil-uf.json" | relURL }}).then(function (r) { return r.json(); }).then(function (geo) {
+    var brasil = L.geoJSON(geo, {
+      interactive: false,
+      style: { fillColor: COR.terra, fillOpacity: 1, color: "#fff", weight: 1.2 }
+    }).addTo(mapa);
+    // Brasil o maior possível; no celular a dica fica no topo, então o mapa começa abaixo dela
+    var dica = document.querySelector(".sp-hint");
+    var celular = window.matchMedia("(max-width: 640px)");
+    var inicio = function () {
+      var topo = celular.matches && dica ? dica.offsetHeight + 16 : 6;
+      mapa.fitBounds(brasil.getBounds(), { paddingTopLeft: [6, topo], paddingBottomRight: [6, 6] });
+    };
+    inicio();
+    var home = L.control({ position: "topright" });
+    home.onAdd = function () {
+      var wrap = el("div", "leaflet-bar leaflet-control-zoom");
+      var b = el("button", "sp-home");
+      b.type = "button";
+      b.title = {{ i18n "speciesReset" }};
+      b.setAttribute("aria-label", b.title);
+      b.innerHTML = '<i class="fa-solid fa-earth-americas" aria-hidden="true"></i>';
+      L.DomEvent.disableClickPropagation(wrap);
+      L.DomEvent.on(b, "click", function () { mapa.closePopup(); inicio(); });
+      wrap.appendChild(b);
+      return wrap;
+    };
+    home.addTo(mapa);
+    mapa.setMinZoom(mapa.getZoom() - .5);
+    mapa.setMaxBounds(brasil.getBounds().pad(.35));
+
+    lista.forEach(function (g) {
+      var n = g.itens.length, nome = g.local + (g.uf ? " (" + g.uf + ")" : "");
+      // revisados ou não, todos em verde: na prévia local o mapa já tem a cara final
+      var base = { radius: raio(n), fillColor: COR.verde, fillOpacity: .78, color: "#fff", weight: 1.5 };
+      var ponto = L.circleMarker([g.lat, g.lon], base).addTo(mapa);
+
+      ponto.bindTooltip(nome + " · " + contagem(n), { direction: "top", offset: [0, -raio(n)], className: "sp-tip" });
+
+      var box = el("div", "sp-popup");
+      box.appendChild(el("strong", "sp-popup-title", nome));
+      box.appendChild(el("span", "sp-popup-count", contagem(n)));
+      var ul = el("ul");
+      g.itens.sort(function (a, b) { return b.ano - a.ano; }).forEach(function (d) {
+        var li = el("li"), a = el("a");
+        a.href = d.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+        if (d.especie) a.appendChild(el("em", "", d.especie));
+        a.appendChild(el("span", "", d.titulo + " (" + d.ano + ")"));
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      ponto.bindPopup(box, { maxWidth: 340, maxHeight: 300, className: "sp-popup-wrap" });
+
+      ponto.on("mouseover", function () { if (!this.isPopupOpen()) this.setStyle({ color: COR.petroleo, weight: 2.5, fillOpacity: .95 }); });
+      ponto.on("mouseout", function () { if (!this.isPopupOpen()) this.setStyle(base); });
+      ponto.on("popupopen", function () { this.setStyle({ color: COR.amarelo, weight: 3.5, fillOpacity: .95 }); this.bringToFront(); });
+      ponto.on("popupclose", function () { this.setStyle(base); });
+    });
+  });
+})();
+</script>
+{{ end }}
+{{ end }}
