@@ -33,7 +33,7 @@
 
 {{/* estilo antes do mapa: o Leaflet mede a altura do contêiner ao iniciar */}}
 <style>
-.sp-page { max-width: 1280px; margin: 0 auto; padding: 0 1rem 2rem; }
+.sp-page { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
 .sp-sr {
   position: absolute !important;
   width: 1px; height: 1px;
@@ -108,20 +108,22 @@
   grid-template-columns: minmax(180px, 1fr) 2fr;
   align-items: center;
   gap: 2rem 3rem;
-  margin: 2rem 0 1rem;
+  margin-top: 2rem;
   padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 6vw, 5rem);
-  border-radius: 16px;
   background: #dbe9ec;
+  /* faixa de ponta a ponta da tela sem criar rolagem lateral */
+  box-shadow: 0 0 0 100vmax #dbe9ec;
+  clip-path: inset(0 -100vmax);
   color: #05333d;
 }
-.sp-stats h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 600; line-height: 1.2; }
+.sp-stats h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.2; }
 .sp-stats dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 2rem; }
 .sp-stats dl div { display: flex; flex-direction: column-reverse; }
 .sp-stats dd { margin: 0; font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.sp-stats dt { margin-top: .4rem; font-size: 1rem; color: #24515a; }
+.sp-stats dt { margin-top: .4rem; font-size: 1rem; font-weight: 600; color: #24515a; }
 @media (max-width: 640px) {
-  .sp-page { padding: 0 0 1rem; }
-  .sp-stats { grid-template-columns: 1fr; margin: 1.5rem 1rem 0; }
+  .sp-page { padding: 0; }
+  .sp-stats { grid-template-columns: 1fr; margin-top: 1.5rem; }
   /* no celular o Brasil é limitado pela largura: altura no formato dele, sem faixas vazias */
   .sp-map { height: min(calc(100svh - 124px), 118vw); min-height: 0; }
   .sp-hint { top: 12px; bottom: auto; }
