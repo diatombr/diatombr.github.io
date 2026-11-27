@@ -23,13 +23,14 @@ import urllib.request
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "especies.csv"
-COLUNAS = ["especie", "localidade", "uf", "latitude", "longitude", "ano", "titulo", "link", "revisado"]
+COLUNAS = ["especie", "localidade", "uf", "latitude", "longitude", "ano", "titulo", "link", "revisado",
+           "autores", "instituicoes"]  # nomes separados por " | " (resumo "Taxon em números")
 
 # Paginação por número de página: o "cursor" da OpenAlex exige chave de acesso.
 API = (
     "https://api.openalex.org/works"
     "?filter=topics.id:T12012,authorships.institutions.country_code:BR,type:article"
-    "&per_page=200&select=id,title,publication_date,doi,primary_location&page={}"
+    "&per_page=200&select=id,title,publication_date,doi,primary_location,authorships&page={}"
 )
 
 NOVA = re.compile(r"sp\.?\s*nov|spp\.\s*nov|gen\.\s*nov|new (?:\w+ ){0,3}(?:species|genus|taxa|diatom)"
@@ -106,11 +107,44 @@ def chave(titulo):  # mesma obra indexada mais de uma vez
     return re.sub(r"[^a-z0-9]", "", t)
 
 
+# Mesma pessoa/instituição com grafias diferentes na OpenAlex -> nome único.
+# Acrescente aqui quando o resumo "Taxon em números" mostrar repetição.
+APELIDOS = {
+    "Lezilda C. Torga": "Lezilda Carvalho Torgan",
+    "Centre de recherche public Gabriel-Lippmann": "Luxembourg Institute of Science and Technology",
+}
+
+
+def nome_unico(n, pessoa):
+    n = re.sub("[‐‑]", "-", " ".join(n.split()))  # hífens tipográficos -> "-"
+    if pessoa and n.isupper():  # "BEATRIZ C. COSTA" -> "Beatriz C. Costa" (siglas como UFPR ficam)
+        n = n.title()
+    return APELIDOS.get(n, n)
+
+
+def juntar(nomes, pessoa=True):
+    """Nomes padronizados, sem repetição, separados por " | "."""
+    out = []
+    for n in nomes:
+        n = nome_unico(n, pessoa)
+        if n and n not in out:
+            out.append(n)
+    return " | ".join(out)
+
+
+def pessoas(w):
+    """Autores e instituições da obra, sem repetição, separados por " | "."""
+    auts = w.get("authorships") or []
+    return (juntar((a.get("author") or {}).get("display_name") or "" for a in auts),
+            juntar((i.get("display_name") or "" for a in auts for i in a.get("institutions") or []), False))
+
+
 def linha(w):
     titulo = re.sub(r"<[^>]+>", "", w["title"]).strip()
     nome, uf, lat, lon = local(titulo)
     return {"especie": especie(titulo), "localidade": nome, "uf": uf, "latitude": lat, "longitude": lon,
-            "ano": w["publication_date"][:4], "titulo": titulo, "link": w.get("doi") or w["id"], "revisado": "não"}
+            "ano": w["publication_date"][:4], "titulo": titulo, "link": w.get("doi") or w["id"], "revisado": "não",
+            "autores": pessoas(w)[0], "instituicoes": pessoas(w)[1]}
 
 
 def buscar():
@@ -166,6 +200,11 @@ def self_test():
     assert not e_especie_nova(w("New records of amphoroid diatoms (Bacillariophyceae) from Brazil"))
     assert not e_especie_nova(w("A new Trophic Diatom Index for Tropical Reservoirs", "Hydrobiologia"))
     assert not e_especie_nova(w("Notes on the genus Euastrum (Desmidiaceae) in Brazil, with a new species"))
+    obra = {"authorships": [{"author": {"display_name": "Ana"}, "institutions": [{"display_name": "UFPR"}]},
+                            {"author": {"display_name": "Bia"}, "institutions": [{"display_name": "UFPR"}, {"display_name": "USP"}]}]}
+    assert pessoas(obra) == ("Ana | Bia", "UFPR | USP")
+    assert pessoas({}) == ("", "")
+    assert juntar(["BEATRIZ C. COSTA", "Lezilda C. Torga", "Lezilda Carvalho Torgan", "Marie‐Pierre Ledru"]) == "Beatriz C. Costa | Lezilda Carvalho Torgan | Marie-Pierre Ledru"
     assert chave("Staurosirella  paranaensis") == chave("Staurosirella paranaensis")
     print("ok")
 
@@ -176,8 +215,14 @@ if __name__ == "__main__":
         sys.exit()
     atuais = ler()
     vistos = {r["link"] for r in atuais} | {chave(r["titulo"]) for r in atuais}
-    novas = []
-    for obra in sorted(buscar(), key=lambda o: o["publication_date"]):
+    novas, obras = [], buscar()
+    # completa autores/instituições das linhas que ainda não têm (não mexe no resto)
+    por_link = {o.get("doi") or o["id"]: o for o in obras}
+    for r in atuais:
+        if not r.get("autores") and r["link"] in por_link:
+            r["autores"], r["instituicoes"] = pessoas(por_link[r["link"]])
+        r["autores"], r["instituicoes"] = juntar(r["autores"].split("|")), juntar(r["instituicoes"].split("|"), False)
+    for obra in sorted(obras, key=lambda o: o["publication_date"]):
         if not (obra.get("title") and e_especie_nova(obra)):
             continue
         l = linha(obra)

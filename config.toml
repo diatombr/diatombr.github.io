@@ -134,7 +134,7 @@ enableRobotsTXT = true
 
   [[menu.main]]
     identifier = "especies"
-    name = "Espécies"
+    name = "Taxon"
     url = "/especies/"
     weight = 5
 
@@ -228,7 +228,7 @@ enableRobotsTXT = true
 
     [[languages.en.menus.main]]
       identifier = "especies"
-      name = "Species"
+      name = "Taxon"
       url = "/en/especies/"
       weight = 5
 
@@ -314,7 +314,7 @@ enableRobotsTXT = true
 
     [[languages.es.menus.main]]
       identifier = "especies"
-      name = "Especies"
+      name = "Taxon"
       url = "/es/especies/"
       weight = 5
 

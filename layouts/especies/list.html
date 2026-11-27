@@ -5,9 +5,19 @@
    Toda linha com latitude e longitude aparece no mapa; a coluna "revisado"
    serve só para a Rede controlar o que já conferiu. */}}
 {{ $linhas := slice }}
+{{/* resumo "Taxon em números": conta todas as linhas da planilha, com ou sem coordenadas */}}
+{{ $autores := slice }}{{ $inst := slice }}{{ $especies := slice }}{{ $generos := slice }}
 {{ with resources.Get "especies.csv" }}
   {{ range $i, $r := . | transform.Unmarshal (dict "delimiter" ";") }}
     {{ if and (gt $i 0) (ge (len $r) 9) }}
+      {{ with trim (index $r 0) " " }}
+        {{ $especies = $especies | append . }}
+        {{ $generos = $generos | append (index (split . " ") 0) }}
+      {{ end }}
+      {{ if ge (len $r) 11 }}
+        {{ range split (index $r 9) "|" }}{{ with trim . " " }}{{ $autores = $autores | append (lower .) }}{{ end }}{{ end }}
+        {{ range split (index $r 10) "|" }}{{ with trim . " " }}{{ $inst = $inst | append (lower .) }}{{ end }}{{ end }}
+      {{ end }}
       {{ if and (index $r 3) (index $r 4) }}
         {{ $linhas = $linhas | append (dict
             "especie" (index $r 0) "local" (index $r 1) "uf" (index $r 2)
@@ -92,8 +102,26 @@
 .sp-popup a { display: block; padding: .45rem 0; color: #374151; font-size: .82rem; line-height: 1.35; }
 .sp-popup a em { display: block; color: #05333d; font-weight: 700; font-size: .9rem; }
 .sp-popup a:hover span { color: #0a7f18; text-decoration: underline; }
+/* resumo em números: título à esquerda, números grandes em grade */
+.sp-stats {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  align-items: center;
+  gap: 2rem 3rem;
+  margin: 2rem 0 1rem;
+  padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 6vw, 5rem);
+  border-radius: 16px;
+  background: #dbe9ec;
+  color: #05333d;
+}
+.sp-stats h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 600; line-height: 1.2; }
+.sp-stats dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 2rem; }
+.sp-stats dl div { display: flex; flex-direction: column-reverse; }
+.sp-stats dd { margin: 0; font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sp-stats dt { margin-top: .4rem; font-size: 1rem; color: #24515a; }
 @media (max-width: 640px) {
   .sp-page { padding: 0 0 1rem; }
+  .sp-stats { grid-template-columns: 1fr; margin: 1.5rem 1rem 0; }
   /* no celular o Brasil é limitado pela largura: altura no formato dele, sem faixas vazias */
   .sp-map { height: min(calc(100svh - 124px), 118vw); min-height: 0; }
   .sp-hint { top: 12px; bottom: auto; }
@@ -119,7 +147,20 @@
     <li><a href="{{ .link }}">{{ with .especie }}{{ . }} — {{ end }}{{ .local }}{{ with .uf }} ({{ . }}){{ end }}, {{ .ano }}: {{ .titulo }}</a></li>
     {{ end }}
   </ul>
-  {{ else }}
+  {{ end }}
+
+  {{ if $especies }}
+  <section class="sp-stats" aria-labelledby="sp-stats-title">
+    <h2 id="sp-stats-title">{{ i18n "statsTitle" }}</h2>
+    <dl>
+      {{ range slice (slice (len (uniq $especies)) "statsSpecies") (slice (len (uniq $generos)) "statsGenera") (slice (len (uniq $autores)) "statsResearchers") (slice (len (uniq $inst)) "statsInstitutions") }}
+      <div><dt>{{ i18n (index . 1) }}</dt><dd>{{ index . 0 }}</dd></div>
+      {{ end }}
+    </dl>
+  </section>
+  {{ end }}
+
+  {{ if not $linhas }}
   <h2 class="sp-empty-title">{{ .Title }}</h2>
   <p class="sp-empty">{{ i18n "speciesEmpty" }}</p>
   {{ end }}
