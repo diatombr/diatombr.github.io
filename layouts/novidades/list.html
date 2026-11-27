@@ -26,7 +26,6 @@
     <button type="button" data-step="1" aria-label="{{ i18n "nextPage" }}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
   </nav>
 
-  <p class="news-source">{{ i18n "newsSource" | safeHTML }}</p>
 </div>
 
 <script>
@@ -195,12 +194,6 @@
 .news-pager button:disabled { opacity: .35; cursor: default; }
 .news-pages a.is-active { background: #05333d; border-color: #05333d; color: #fff; }
 .news-pages span { color: #9ca3af; min-width: 20px; }
-.news-source {
-  margin-top: 2.5rem;
-  font-size: .85rem;
-  color: #9ca3af;
-}
-.news-source a { text-decoration: underline; }
 @media (max-width: 640px) {
   .news-page { padding-top: 2rem; }
   .news-card a { padding: 1.25rem; }
