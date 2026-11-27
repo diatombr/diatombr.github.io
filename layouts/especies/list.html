@@ -153,7 +153,7 @@
 
   {{ if $especies }}
   <section class="sp-stats" aria-labelledby="sp-stats-title">
-    <h2 id="sp-stats-title">{{ i18n "statsTitle" }}</h2>
+    <h2 id="sp-stats-title">{{ replace (i18n "statsTitle") " " "<br>" 1 | safeHTML }}</h2>
     <dl>
       {{ range slice (slice (len (uniq $especies)) "statsSpecies") (slice (len (uniq $generos)) "statsGenera") (slice (len (uniq $autores)) "statsResearchers") (slice (len (uniq $inst)) "statsInstitutions") }}
       <div><dt>{{ i18n (index . 1) }}</dt><dd>{{ index . 0 }}</dd></div>
