@@ -4,6 +4,14 @@
   <h1 class="news-title">{{ .Title }}</h1>
   <p class="news-intro">{{ i18n "newsIntro" }}</p>
 
+  <div class="news-filter" hidden>
+    <label class="news-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" autocomplete="off" placeholder="{{ i18n "articlesFilter" }}" aria-label="{{ i18n "articlesFilter" }}">
+    </label>
+    <p class="news-count" aria-live="polite"></p>
+  </div>
+
   <ol class="news-list">
     {{ range site.Data.novidades }}
     <li class="news-card">
@@ -29,27 +37,35 @@
 </div>
 
 <script>
-/* Paginação no navegador: 10 por página; o número da página fica no endereço (#p2)
-   para o "voltar" do navegador e links funcionarem. Sem JS, a lista aparece inteira. */
+/* Filtro + paginação no navegador: 10 por página. A página fica no endereço (#p2)
+   para o "voltar" do navegador funcionar. Sem JS, a lista aparece inteira. */
 (function () {
   var PER = 10;
-  var items = document.querySelectorAll(".news-card");
+  var items = Array.prototype.slice.call(document.querySelectorAll(".news-card"));
   var pager = document.querySelector(".news-pager");
   var nums = pager.querySelector(".news-pages");
-  var total = Math.ceil(items.length / PER);
-  if (total < 2) return;
-  pager.hidden = false;
+  var filter = document.querySelector(".news-filter");
+  var input = filter.querySelector("input");
+  var count = filter.querySelector(".news-count");
+  var labels = { one: {{ i18n "articlesOne" }}, many: {{ i18n "articlesMany" }}, none: {{ i18n "articlesNone" }} };
+  var visible = items;
+  filter.hidden = false;
 
+  // sem acento e minúsculo: "diatomaceas" encontra "Diatomáceas"
+  function norm(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  items.forEach(function (li) { li.dataset.text = norm(li.textContent); });
+
+  function total() { return Math.max(1, Math.ceil(visible.length / PER)); }
   function current() {
     var n = parseInt((location.hash.match(/^#p(\d+)$/) || [])[1], 10);
-    return n >= 1 && n <= total ? n : 1;
+    return n >= 1 && n <= total() ? n : 1;
   }
 
   // 1 … 4 5 6 … 10: primeira, última e vizinhas da atual
   function pageList(p) {
-    var out = [];
-    for (var i = 1; i <= total; i++) {
-      if (i === 1 || i === total || Math.abs(i - p) <= 1) out.push(i);
+    var out = [], t = total();
+    for (var i = 1; i <= t; i++) {
+      if (i === 1 || i === t || Math.abs(i - p) <= 1) out.push(i);
       else if (out[out.length - 1] !== "…") out.push("…");
     }
     return out;
@@ -57,7 +73,15 @@
 
   function show(scroll) {
     var p = current();
-    items.forEach(function (li, i) { li.hidden = Math.floor(i / PER) + 1 !== p; });
+    items.forEach(function (li) { li.hidden = true; });
+    visible.slice((p - 1) * PER, p * PER).forEach(function (li) { li.hidden = false; });
+
+    var n = visible.length;
+    count.textContent = input.value.trim()
+      ? (n === 0 ? labels.none : (n === 1 ? labels.one : labels.many.replace("%d", n)))
+      : "";
+
+    pager.hidden = total() < 2;
     nums.innerHTML = "";
     pageList(p).forEach(function (n) {
       if (n === "…") { var s = document.createElement("span"); s.textContent = "…"; nums.appendChild(s); return; }
@@ -68,10 +92,19 @@
       nums.appendChild(a);
     });
     pager.querySelector('[data-step="-1"]').disabled = p === 1;
-    pager.querySelector('[data-step="1"]').disabled = p === total;
+    pager.querySelector('[data-step="1"]').disabled = p === total();
     if (scroll) document.querySelector(".news-title").scrollIntoView({ behavior: "smooth" });
   }
 
+  input.addEventListener("input", function () {
+    var terms = norm(input.value).split(/\s+/).filter(Boolean);
+    visible = items.filter(function (li) {
+      return terms.every(function (t) { return li.dataset.text.indexOf(t) >= 0; });
+    });
+    // novo filtro sempre começa na página 1
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    show(false);
+  });
   pager.addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (b) location.hash = "p" + (current() + Number(b.dataset.step));
@@ -161,6 +194,37 @@
   color: #05333d;
 }
 .news-link i { font-size: .75rem; margin-left: 4px; }
+.news-filter[hidden] { display: none; }
+.news-search {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 1.1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  color: #9ca3af;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.news-search:focus-within {
+  border-color: #86cc58;
+  box-shadow: 0 0 0 3px rgba(134,204,88,.2);
+}
+.news-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: #111827;
+}
+.news-count {
+  min-height: 1.5rem;
+  margin: .6rem 0 1rem .25rem;
+  font-size: .9rem;
+  color: #6b7280;
+}
 .news-pager {
   display: flex;
   justify-content: center;
