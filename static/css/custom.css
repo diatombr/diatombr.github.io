@@ -1,4 +1,185 @@
-/* 
+/*
  This CSS file is used to override the existing styles of the theme.
  You can change the article headings, fonts, colors, etc.
 */
+
+/* Hamburger: o tema pinta as linhas de preto, invisíveis no cabeçalho escuro */
+.mopen span {
+  background: #fff;
+}
+
+/* background-attachment: fixed não funciona no iOS e trava a rolagem em celulares */
+@media (hover: none), (max-width: 1023px) {
+  .hero-bg {
+    background-attachment: scroll !important;
+  }
+}
+
+/* Menu mobile: rola se não couber na tela */
+#overlay {
+  overflow-y: auto;
+  flex-direction: column; /* idiomas embaixo da lista, não ao lado */
+}
+
+/* Rodapé: copyright à esquerda, ícones à direita.
+   padding-right reserva o canto da seta "voltar ao topo" (fixa: right 1.5rem + 3rem de largura) */
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: 1.5rem 5.5rem 1.5rem 2rem;
+}
+.footer-copy {
+  font-size: .9rem;
+  opacity: .9;
+}
+
+/* Redes sociais no rodapé */
+.social-links {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2rem;
+  font-size: 2rem;
+}
+@media (max-width: 640px) {
+  .site-footer { padding: 1.25rem 4.75rem 1.25rem 1.25rem; }
+  .footer-copy { font-size: .8rem; }
+  .social-links { gap: 1.25rem; font-size: 1.6rem; }
+}
+.social-links a {
+  display: inline-flex;
+  padding: 4px;
+  color: #fff;
+  transition: color .2s ease, transform .2s ease;
+}
+.social-links a:hover,
+.social-links a:focus-visible {
+  color: #86cc58;
+  transform: translateY(-2px);
+}
+
+/* Lupa e idioma no cabeçalho: discretos, só ícone/sigla */
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.search-btn,
+.lang-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: #fff;
+  opacity: .8;
+  background: none;
+  border: 0;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: .95rem;
+  transition: opacity .2s ease, background .2s ease;
+}
+.search-btn { font-size: 1.15rem; }
+.search-btn:hover, .search-btn:focus-visible,
+.lang-menu summary:hover, .lang-menu[open] summary {
+  opacity: 1;
+  background: rgba(255,255,255,.1);
+}
+
+/* Idioma: globo + sigla, abre lista */
+.lang-menu { position: relative; }
+.lang-menu summary { list-style: none; letter-spacing: .04em; }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-menu ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 140px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.15);
+  z-index: 10000;
+}
+.lang-menu li a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #374151;
+  font-size: .95rem;
+}
+.lang-menu li a:hover { background: #f3f4f6; color: #05333d; }
+.lang-menu li a.is-active { color: #05333d; font-weight: 700; }
+
+/* Idioma no menu do celular: siglas lado a lado */
+.lang-inline { display: flex; gap: 1.5rem; margin-top: 2rem; }
+.lang-inline a {
+  color: #fff;
+  opacity: .6;
+  font-size: 1.1rem;
+  letter-spacing: .08em;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+.lang-inline a.is-active { opacity: 1; border-color: #86cc58; }
+
+/* Busca */
+.search-dialog {
+  width: min(640px, calc(100% - 2rem));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 25px 60px rgba(0,0,0,.3);
+  overflow: hidden;
+}
+.search-dialog::backdrop { background: rgba(5,51,61,.55); backdrop-filter: blur(3px); }
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+  color: #6b7280;
+}
+.search-box input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  font-size: 1.1rem;
+  color: #111827;
+  background: transparent;
+  min-width: 0;
+}
+.search-close {
+  background: none;
+  border: 0;
+  color: #6b7280;
+  font-size: 1.2rem;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.search-results:empty { display: none; }
+.search-results a {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #374151;
+}
+.search-results a:hover, .search-results a:focus-visible { background: #f0f7ec; outline: 0; }
+.search-results strong { display: block; color: #05333d; margin-bottom: 2px; }
+.search-results span { font-size: .875rem; line-height: 1.4; }
+.search-empty { padding: 14px; color: #6b7280; }
+/* o navegador põe um "x" próprio no campo de busca; já temos o botão Fechar */
+.search-box input::-webkit-search-cancel-button { display: none; }

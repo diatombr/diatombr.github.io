@@ -1,0 +1,8 @@
+{{- /* Índice da busca (partials/search.html): páginas de primeiro nível do idioma atual */ -}}
+{{- $pages := slice -}}
+{{- range where site.RegularPages "Section" "" -}}
+  {{- if ne .File.BaseFileName "teste" -}}
+    {{- $pages = $pages | append (dict "url" .RelPermalink "title" .Title "html" (string .Content)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $pages | jsonify -}}

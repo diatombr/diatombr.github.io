@@ -1,0 +1,113 @@
+{{/* Busca no site: janela aberta pela lupa (ou "/" e Ctrl+K).
+   Lê o índice do idioma atual (index.json, gerado por layouts/index.json),
+   divide cada página pelos títulos h2 e leva direto à seção encontrada. */}}
+<dialog id="site-search" class="search-dialog" aria-label="{{ i18n "search" }}">
+  <form method="dialog" class="search-box" role="search" onsubmit="return false">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input id="site-search-input" type="search" autocomplete="off"
+           placeholder="{{ i18n "searchPlaceholder" }}" aria-label="{{ i18n "search" }}">
+    <button type="button" class="search-close" aria-label="{{ i18n "close" }}" onclick="this.closest('dialog').close()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </form>
+  <ul id="site-search-results" class="search-results" aria-live="polite"></ul>
+</dialog>
+
+<script>
+(function () {
+  var dialog = document.getElementById("site-search");
+  var input = document.getElementById("site-search-input");
+  var list = document.getElementById("site-search-results");
+  var indexUrl = "{{ site.Home.RelPermalink }}index.json";
+  var noResults = {{ i18n "searchNoResults" }};
+  var entries = null;
+
+  // sem acento e minúsculo: "diatomacea" encontra "diatomácea"
+  function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+
+  function load() {
+    if (entries) return Promise.resolve(entries);
+    return fetch(indexUrl).then(function (r) { return r.json(); }).then(function (pages) {
+      entries = [];
+      pages.forEach(function (p) {
+        var doc = new DOMParser().parseFromString(p.html, "text/html");
+        var section = { title: p.title, url: p.url, text: "" };
+        var push = function () { if (section.title || section.text.trim()) entries.push(section); };
+        Array.prototype.forEach.call(doc.body.children, function (el) {
+          if (el.tagName === "H2") {
+            push();
+            section = { title: el.textContent.trim(), url: p.url + (el.id ? "#" + el.id : ""), text: "" };
+          } else {
+            section.text += " " + el.textContent;
+          }
+        });
+        push();
+      });
+      entries.forEach(function (e) {
+        e.text = e.text.replace(/\s+/g, " ").trim();
+        e.nTitle = norm(e.title || "");
+        e.nText = norm(e.text);
+      });
+      return entries;
+    });
+  }
+
+  function snippet(e, term) {
+    var i = e.nText.indexOf(term);
+    if (i < 0) return e.text.slice(0, 140) + (e.text.length > 140 ? "…" : "");
+    var start = Math.max(0, i - 50);
+    return (start > 0 ? "…" : "") + e.text.slice(start, i + term.length + 90) + "…";
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function render(q) {
+    list.innerHTML = "";
+    var terms = norm(q).split(/\s+/).filter(Boolean);
+    if (!terms.length) return;
+    var hits = entries.map(function (e) {
+      var score = 0;
+      for (var k = 0; k < terms.length; k++) {
+        var inTitle = e.nTitle.indexOf(terms[k]) >= 0, inText = e.nText.indexOf(terms[k]) >= 0;
+        if (!inTitle && !inText) return null;
+        score += (inTitle ? 10 : 0) + (inText ? 1 : 0);
+      }
+      return { e: e, score: score };
+    }).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, 8);
+
+    if (!hits.length) { list.appendChild(el("li", "search-empty", noResults)); return; }
+    hits.forEach(function (h) {
+      var li = el("li"), a = el("a");
+      a.href = h.e.url;
+      a.appendChild(el("strong", "", h.e.title || h.e.url));
+      a.appendChild(el("span", "", snippet(h.e, terms[0])));
+      a.addEventListener("click", function () { dialog.close(); });
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  function open() {
+    if (!dialog.open) dialog.showModal();
+    input.focus();
+    load().then(function () { render(input.value); });
+  }
+
+  document.querySelectorAll(".js-search-open").forEach(function (b) { b.addEventListener("click", open); });
+  input.addEventListener("input", function () { load().then(function () { render(input.value); }); });
+  // clicar fora da caixa fecha
+  dialog.addEventListener("click", function (ev) { if (ev.target === dialog) dialog.close(); });
+  document.addEventListener("keydown", function (ev) {
+    var typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if ((ev.key === "/" && !typing) || (ev.key.toLowerCase() === "k" && (ev.ctrlKey || ev.metaKey))) {
+      ev.preventDefault();
+      open();
+    }
+  });
+})();
+</script>

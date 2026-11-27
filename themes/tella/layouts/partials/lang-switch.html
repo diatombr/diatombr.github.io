@@ -1,0 +1,38 @@
+{{/* Seletor de idioma.
+   Uso: partial "lang-switch.html" (dict "page" . "inline" false)
+   - padrão: globo + sigla atual, abre um menu (<details>, funciona sem JS e no toque)
+   - inline: só as siglas lado a lado (menu do celular)
+   Leva para a mesma página no outro idioma; sem tradução, vai para a home do idioma. */}}
+{{ $page := .page }}
+{{ $links := slice }}
+{{ range site.Languages }}
+  {{ $lang := .Lang }}
+  {{ $url := "" }}
+  {{ range $page.AllTranslations }}{{ if eq .Lang $lang }}{{ $url = .RelPermalink }}{{ end }}{{ end }}
+  {{ if not $url }}{{ range site.Home.AllTranslations }}{{ if eq .Lang $lang }}{{ $url = .RelPermalink }}{{ end }}{{ end }}{{ end }}
+  {{ $links = $links | append (dict "lang" $lang "name" .LanguageName "url" $url "current" (eq $lang $page.Lang)) }}
+{{ end }}
+
+{{ if .inline }}
+<div class="lang-inline">
+  {{ range $links }}
+  <a href="{{ .url }}" hreflang="{{ .lang }}" lang="{{ .lang }}" title="{{ .name }}"
+     {{ if .current }}class="is-active" aria-current="true"{{ end }}>{{ upper .lang }}</a>
+  {{ end }}
+</div>
+{{ else }}
+<details class="lang-menu">
+  <summary aria-label="{{ i18n "language" }}">
+    <i class="fa-solid fa-globe" aria-hidden="true"></i>
+    <span>{{ upper $page.Lang }}</span>
+  </summary>
+  <ul>
+    {{ range $links }}
+    <li>
+      <a href="{{ .url }}" hreflang="{{ .lang }}" lang="{{ .lang }}"
+         {{ if .current }}class="is-active" aria-current="true"{{ end }}>{{ .name }}</a>
+    </li>
+    {{ end }}
+  </ul>
+</details>
+{{ end }}

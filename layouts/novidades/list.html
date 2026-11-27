@@ -1,13 +1,210 @@
 {{ define "main" }}
-<div class="mx-auto my-10 max-w-6xl">
-    <div class="mx-3 col-span-3 lg:col-span-2 px-2">
-        <h1 class="title text-5xl mb-4">{{.Title}}</h1>
-        <div class="content py-1">{{.Content}}</div>
-        <div class="grid grid-cols-1 md:grid-cols-2 mb-2 gap-2">
-        {{ range .Pages.ByWeight }}
-        {{ .Render "summary" }}
-        {{ end }}
-        </div>
-    </div>
+{{/* Lista gerada por scripts/novidades.py (data/novidades.json), atualizada a cada deploy */}}
+<div class="news-page">
+  <h1 class="news-title">{{ .Title }}</h1>
+  <p class="news-intro">{{ i18n "newsIntro" }}</p>
+
+  <ol class="news-list">
+    {{ range site.Data.novidades }}
+    <li class="news-card">
+      <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        <time datetime="{{ .date }}">{{ time.Format ":date_long" (time .date) }}</time>
+        <h2>{{ .title }}</h2>
+        <p class="news-meta">
+          {{ with .journal }}<em>{{ . }}</em>{{ end }}
+          {{ with .authors }}<span>{{ . }}</span>{{ end }}
+        </p>
+        <span class="news-link">{{ i18n "readArticle" }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+      </a>
+    </li>
+    {{ end }}
+  </ol>
+
+  <nav class="news-pager" aria-label="{{ i18n "pagination" }}" hidden>
+    <button type="button" data-step="-1" aria-label="{{ i18n "prevPage" }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+    <span class="news-pages"></span>
+    <button type="button" data-step="1" aria-label="{{ i18n "nextPage" }}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+  </nav>
+
+  <p class="news-source">{{ i18n "newsSource" | safeHTML }}</p>
 </div>
+
+<script>
+/* Paginação no navegador: 10 por página; o número da página fica no endereço (#p2)
+   para o "voltar" do navegador e links funcionarem. Sem JS, a lista aparece inteira. */
+(function () {
+  var PER = 10;
+  var items = document.querySelectorAll(".news-card");
+  var pager = document.querySelector(".news-pager");
+  var nums = pager.querySelector(".news-pages");
+  var total = Math.ceil(items.length / PER);
+  if (total < 2) return;
+  pager.hidden = false;
+
+  function current() {
+    var n = parseInt((location.hash.match(/^#p(\d+)$/) || [])[1], 10);
+    return n >= 1 && n <= total ? n : 1;
+  }
+
+  // 1 … 4 5 6 … 10: primeira, última e vizinhas da atual
+  function pageList(p) {
+    var out = [];
+    for (var i = 1; i <= total; i++) {
+      if (i === 1 || i === total || Math.abs(i - p) <= 1) out.push(i);
+      else if (out[out.length - 1] !== "…") out.push("…");
+    }
+    return out;
+  }
+
+  function show(scroll) {
+    var p = current();
+    items.forEach(function (li, i) { li.hidden = Math.floor(i / PER) + 1 !== p; });
+    nums.innerHTML = "";
+    pageList(p).forEach(function (n) {
+      if (n === "…") { var s = document.createElement("span"); s.textContent = "…"; nums.appendChild(s); return; }
+      var a = document.createElement("a");
+      a.href = "#p" + n;
+      a.textContent = n;
+      if (n === p) { a.className = "is-active"; a.setAttribute("aria-current", "page"); }
+      nums.appendChild(a);
+    });
+    pager.querySelector('[data-step="-1"]').disabled = p === 1;
+    pager.querySelector('[data-step="1"]').disabled = p === total;
+    if (scroll) document.querySelector(".news-title").scrollIntoView({ behavior: "smooth" });
+  }
+
+  pager.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (b) location.hash = "p" + (current() + Number(b.dataset.step));
+  });
+  window.addEventListener("hashchange", function () { show(true); });
+  show(false);
+})();
+</script>
+
+<style>
+.news-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+.news-title {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 700;
+  color: #05333d;
+  padding-left: 22px;
+  position: relative;
+  margin-bottom: 1rem;
+}
+.news-title::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 6px; bottom: 6px;
+  width: 7px;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #0080ff, #86cc58);
+}
+.news-intro {
+  color: #4b5563;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  margin-bottom: 2.5rem;
+}
+.news-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+.news-card a {
+  display: block;
+  padding: 1.5rem 1.75rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-left: 5px solid #86cc58;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.05);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.news-card a:hover,
+.news-card a:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(0,0,0,.1);
+  border-left-color: #0080ff;
+}
+.news-card time {
+  font-size: .85rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: #0080ff;
+}
+.news-card h2 {
+  margin: .4rem 0 .6rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #05333d;
+}
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  font-size: .95rem;
+  color: #6b7280;
+  margin-bottom: .9rem;
+}
+.news-meta em { color: #374151; }
+.news-link {
+  font-size: .9rem;
+  font-weight: 600;
+  color: #05333d;
+}
+.news-link i { font-size: .75rem; margin-left: 4px; }
+.news-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 2.5rem;
+}
+.news-pager[hidden] { display: none; }
+.news-pages { display: flex; gap: .35rem; align-items: center; }
+.news-pager button,
+.news-pages a,
+.news-pages span {
+  min-width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #05333d;
+}
+.news-pager button,
+.news-pages a {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.news-pager button:hover:not(:disabled),
+.news-pages a:hover { border-color: #86cc58; background: #f0f7ec; }
+.news-pager button:disabled { opacity: .35; cursor: default; }
+.news-pages a.is-active { background: #05333d; border-color: #05333d; color: #fff; }
+.news-pages span { color: #9ca3af; min-width: 20px; }
+.news-source {
+  margin-top: 2.5rem;
+  font-size: .85rem;
+  color: #9ca3af;
+}
+.news-source a { text-decoration: underline; }
+@media (max-width: 640px) {
+  .news-page { padding-top: 2rem; }
+  .news-card a { padding: 1.25rem; }
+  .news-card h2 { font-size: 1.1rem; }
+}
+</style>
 {{ end }}

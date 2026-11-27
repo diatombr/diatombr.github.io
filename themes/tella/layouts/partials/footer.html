@@ -29,6 +29,15 @@
         hamburger.classList.toggle("is-open");
         body.classList.toggle("scroll-lock");
       });
+
+      // links âncora na mesma página não recarregam, então fecha o menu manualmente
+      overlay.querySelectorAll("a").forEach(function (a) {
+        a.addEventListener("click", function () {
+          overlay.classList.remove("open");
+          hamburger.classList.remove("is-open");
+          body.classList.remove("scroll-lock");
+        });
+      });
     }
     toggleNav();
 
@@ -42,7 +51,14 @@
   <link href='{{ "css/webfonts.min.css" | relURL }}' rel="stylesheet" />
   {{ end }}
 
-  <div class="copy pl-8 py-5 bg-rdb-blue-petroleo text-white text-md">
-    &copy; {{site.Title}} {{ now.Year }} Todos os Direitos Reservados.
+  <div class="copy site-footer bg-rdb-blue-petroleo text-white">
+    <span class="footer-copy">&copy; {{site.Title}} {{ now.Year }} {{ i18n "rights" }}</span>
+    <div class="social-links">
+      {{ range site.Params.socialLinks }}
+      <a href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .name }}" title="{{ .name }}">
+        <i class="{{ .icon }}" aria-hidden="true"></i>
+      </a>
+      {{ end }}
+    </div>
   </div>
 </footer>

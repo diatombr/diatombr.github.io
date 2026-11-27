@@ -7,6 +7,7 @@
       </li>
       {{ end }}
     </ul>
+    <div class="flex justify-center mt-8">{{ partial "lang-switch.html" (dict "page" . "inline" true) }}</div>
   </div>
 
   <nav class="max-w-7xl mx-auto flex items-center justify-between flex-wrap p-8 relative z-[50]">
@@ -20,7 +21,10 @@
       </a>
     </div>
 
-    <div class="block lg:hidden">
+    <div class="flex items-center gap-2 lg:hidden">
+      <button type="button" class="search-btn js-search-open" aria-label="{{ i18n "search" }}">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      </button>
       <div id="hamburgerbtn" class="flex cursor-pointer items-center w-14 h-10 py-2 rounded mopen">
         <span class="top bg-white"></span>
         <span class="middle bg-white"></span>
@@ -42,8 +46,8 @@
               </a>
               <div class="absolute hidden group-hover:block bg-white shadow-xl rounded-md mt-4 py-2 w-48 z-[9999] border border-gray-100 dropdown-box">
                 {{ range .Children }}
-                <a href="{{ .URL | safeURL }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-black">
-                  {{ .Name }}
+                <a href="{{ .URL | safeURL }}" class="dropdown-link block px-4 py-2 text-sm text-gray-700 hover:text-black">
+                  <span>{{ .Name }}</span>
                 </a>
                 {{ end }}
               </div>
@@ -54,6 +58,12 @@
             </a>
           {{ end }}
         {{ end }}
+        <div class="nav-tools mt-4 lg:mt-0 pb-6">
+          <button type="button" class="search-btn js-search-open" aria-label="{{ i18n "search" }}" title="{{ i18n "search" }}">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          </button>
+          {{ partial "lang-switch.html" (dict "page" . "inline" false) }}
+        </div>
       </div>
     </div>
   </nav>
@@ -101,6 +111,30 @@
     transform: rotate(180deg);
   }
 
+  /* 2b. Barra embaixo dos itens do submenu (mesmo degradê dos títulos do site) */
+  .dropdown-link span {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 2px;
+  }
+
+  .dropdown-link span::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #0080ff, #86cc58);
+    transition: width 0.3s ease;
+  }
+
+  .dropdown-link:hover span::after,
+  .dropdown-link:focus-visible span::after {
+    width: 100%;
+  }
+
   /* 3. Área de Segurança para o Mouse */
   .dropdown-box::before {
     content: "";
@@ -112,3 +146,4 @@
     display: block;
   }
 </style>
+{{ partial "search.html" . }}

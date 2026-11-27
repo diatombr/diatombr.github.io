@@ -30,6 +30,7 @@ font-family:'Nunito','Open Sans',Helvetica,Arial,sans-serif;
      HERO
   ========================= */
   .hero-container {
+  isolation: isolate; /* mantém o .hero-bg (z-index:-1) visível */
     position: relative;
     min-height: 100vh;
     width: 100%;
@@ -176,22 +177,22 @@ font-family:'Nunito','Open Sans',Helvetica,Arial,sans-serif;
     >
 
       <div class="field">
-        <input type="text" name="name" placeholder="Nome" required>
+        <input type="text" name="name" placeholder="{{ i18n "formName" }}" required>
       </div>
 
       <div class="field">
-        <input type="email" name="mail" placeholder="Email" required>
+        <input type="email" name="mail" placeholder="{{ i18n "formEmail" }}" required>
       </div>
 
       <div class="field">
-        <input type="text" name="title" placeholder="Título" required>
+        <input type="text" name="title" placeholder="{{ i18n "formTitle" }}" required>
       </div>
 
       <div class="field">
-        <textarea name="message" rows="5" placeholder="Mensagem" required></textarea>
+        <textarea name="message" rows="5" placeholder="{{ i18n "formMessage" }}" required></textarea>
       </div>
 
-      <input type="submit" value="Enviar" class="submit-btn">
+      <input type="submit" value="{{ i18n "formSend" }}" class="submit-btn">
 
     </form>
 

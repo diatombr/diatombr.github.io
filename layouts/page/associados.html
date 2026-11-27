@@ -24,6 +24,7 @@
 
   /* ========================= HERO ========================= */
   .hero-container {
+    isolation: isolate; /* mantém o .hero-bg (z-index:-1) visível */
     position: relative;
     min-height: 100vh;
     width: 100%;
@@ -135,7 +136,7 @@
 
     <div class="btn-wrapper">
       <a href="https://forms.gle/R4JXhcDsFCXGHi2T9" class="form-button">
-        Acessar Formulário de Membro
+        {{ i18n "memberForm" }}
       </a>
     </div>
   </div>

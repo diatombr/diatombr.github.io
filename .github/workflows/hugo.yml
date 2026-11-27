@@ -4,6 +4,8 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * *"   # todo dia às 06h (Brasília): atualiza a página Novidades
 
 permissions:
   contents: read
@@ -25,6 +27,11 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
+
+      # Busca os artigos mais recentes (OpenAlex). Se a API falhar, o site é
+      # publicado com a lista que já está em data/novidades.json.
+      - name: Atualizar Novidades
+        run: python3 scripts/novidades.py || echo "::warning::Novidades não atualizadas; usando a lista anterior"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

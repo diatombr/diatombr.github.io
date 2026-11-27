@@ -1,7 +1,7 @@
 {{ define "main" }}
-<div class="mx-auto my-10 max-w-6xl">
+<div class="mx-auto mb-10 max-w-6xl">
   <div class="mx-3 px-2">
-    <h1 class="title text-5xl mb-10">{{.Title}}</h1>
+    {{ with .Title }}<h1 class="title text-5xl mb-10">{{ . }}</h1>{{ end }}
     
     <div class="content prose md:prose-lg lg:prose-xl max-w-none custom-about-content">
       {{.Content}}
@@ -10,6 +10,9 @@
 </div>
 
 <style>
+/* o "prose" põe margem em cima de todo h2; nas seções o espaço já vem do padding */
+.custom-about-content .section-content h2{ margin-top:0; }
+
 
 /* TODO O SEU CSS ORIGINAL FOI MANTIDO */
 
@@ -162,23 +165,25 @@ position:relative;
     background: linear-gradient(to right, var(--abl-primary), var(--abl-accent));
   }
 
+/* Alinhado à esquerda: justificado abre "buracos" entre palavras na web, ainda mais no celular */
 .section-content p{
 font-size:1.125rem;
-line-height:1.8;
-color:#444;
+line-height:1.75;
+color:#374151;
 margin-bottom:1.5rem;
+text-align:left;
+max-width:70ch;
 }
 
-.section-wrapper.layout-default p{
-text-align:justify;
-}
-
-.section-wrapper.layout-alternate p{
-text-align:justify;
-}
-
-.section-wrapper.no-image p{
-text-align:justify;
+/* DESTAQUES (**negrito** no markdown): marca-texto verde suave, cor da marca */
+.section-content p strong,
+.mvv-card p strong{
+font-weight:700;
+color:var(--abl-dark);
+background:linear-gradient(transparent 60%, rgba(134,204,88,.30) 60%);
+padding:0 2px;
+-webkit-box-decoration-break:clone;
+box-decoration-break:clone;
 }
 
 /* IMAGEM */
@@ -193,6 +198,12 @@ height:100%;
 object-fit:cover;
 border-radius:12px;
 box-shadow:0 10px 30px rgba(0,0,0,.1);
+}
+
+/* Logo (fundo branco): mostra inteira, sem cortar o texto "DiatomBr" */
+.section-image img[src*="rede_03"]{
+object-fit:contain;
+background:#fff;
 }
 
 /* MISSÃO VISÃO VALORES */
@@ -231,12 +242,6 @@ overflow:hidden;
 .mvv-card:hover{
 transform:translateY(-8px);
 box-shadow:0 18px 40px rgba(0,0,0,.12);
-}
-
-.mvv-icon{
-font-size:40px;
-margin-bottom:2px;
-color:var(--abl-primary);
 }
 
 .mvv-card h3{
@@ -323,7 +328,9 @@ font-size:1.05rem;
 margin:4px;
 }
 
-.diretoria-grid strong{
+.diretoria-grid p strong{
+background:none;
+padding:0;
 display:block;
 font-size:1.15rem;
 font-weight: 500;
@@ -349,10 +356,34 @@ margin-bottom:0px;
       gap: 40px;
       padding: 0 20px;
     }
+
+    /* grid-column fixo criaria uma 2ª coluna implícita */
+    .section-wrapper.has-image .section-content,
+    .section-wrapper.has-image .section-image {
+      grid-column: auto !important;
+    }
+
+    .mvv-section {
+      padding: 60px 0;
+    }
+
+    .mvv-container {
+      padding: 0 20px;
+    }
+
+    .mvv-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .diretoria-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
     
-    /* Em mobile, todos ficam na mesma ordem */
+    /* Em mobile, todos ficam na mesma ordem: texto, depois imagem */
     .section-wrapper.has-image.layout-alternate .section-image {
-      order: -1;
+      order: 0;
     }
     
     /* Em mobile, barra lateral sempre à esquerda */
@@ -388,12 +419,6 @@ margin-bottom:0px;
       top: 0;
       bottom: 0;
       background: linear-gradient(to bottom, var(--abl-primary), var(--abl-accent));
-    }
-    
-    /* Em mobile, texto sempre justificado */
-    .section-wrapper.layout-alternate .section-content p,
-    .section-wrapper.no-image .section-content p {
-      text-align: justify;
     }
     
     /* Em mobile, remove linha decorativa */
@@ -484,7 +509,6 @@ margin-bottom:0px;
 
         h2.parentNode.insertBefore(section, h2);
 
-        const icons = ["🎯","🔭","⭐"];
         let currentCard = null;
 
         nextElements.forEach(el => {
@@ -494,11 +518,6 @@ margin-bottom:0px;
             currentCard = document.createElement("div");
             currentCard.className = "mvv-card";
 
-            const icon = document.createElement("div");
-            icon.className = "mvv-icon";
-            icon.innerHTML = icons[grid.children.length] || "•";
-
-            currentCard.appendChild(icon);
             currentCard.appendChild(el);
 
             grid.appendChild(currentCard);

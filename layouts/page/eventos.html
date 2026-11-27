@@ -1,7 +1,7 @@
 {{ define "main" }}
-<div class="mx-auto my-10 max-w-6xl">
+<div class="mx-auto mb-10 max-w-6xl">
   <div class="mx-3 px-2">
-    <h1 class="title text-5xl mb-10">{{ .Title }}</h1>
+    {{ with .Title }}<h1 class="title text-5xl mb-10">{{ . }}</h1>{{ end }}
 
     <div class="content prose md:prose-lg lg:prose-xl max-w-none custom-about-content">
       {{ .Content }}
@@ -10,6 +10,9 @@
 </div>
 
 <style>
+/* o "prose" põe margem em cima de todo h2; nas seções o espaço já vem do padding */
+.custom-about-content .section-content h2{ margin-top:0; }
+
 
 /* VARIÁVEIS */
 :root{
@@ -89,7 +92,7 @@ body{
   font-size:1.125rem;
   line-height:1.8;
   color:#444;
-  text-align:justify;
+  text-align:center;
   margin-bottom:1.5rem;
 }
 
@@ -110,18 +113,25 @@ body{
 }
 
 /* IMAGEM */
+/* Redonda: quadrado recortado em círculo; fundo branco para PNGs transparentes */
 .section-card img{
-  width:50%;
+  width:min(300px,85%);
+  aspect-ratio:1;
   height:auto;
   object-fit:cover;
-  border-radius:12px;
-  box-shadow:0 10px 30px rgba(0,0,0,0.1);
-  transition:transform .3s ease;
+  border-radius:50%;
+  background:#fff;
+  border:4px solid #fff;
+  box-shadow:0 10px 30px rgba(0,0,0,0.12), 0 0 0 3px var(--abl-accent);
+  transition:transform .3s ease, box-shadow .3s ease;
   cursor:pointer;
+  margin:0 auto;
 }
 
-.section-card img:hover{
-  transform:translateY(-5px);
+.section-card a:hover img,
+.section-card a:focus-visible img{
+  transform:translateY(-5px) scale(1.03);
+  box-shadow:0 16px 36px rgba(0,0,0,0.18), 0 0 0 3px var(--abl-primary);
 }
 
 /* TEXTO DO CARD */
@@ -147,6 +157,9 @@ body{
 }
 
 @media(max-width:600px){
+  .section-wrapper{
+    padding:48px 0;
+  }
   .section-content h2{
     font-size:1.7rem;
   }
@@ -227,6 +240,8 @@ body{
 
         // Se já estiver dentro de <a>, respeita
         if(img.parentElement && img.parentElement.tagName === "A"){
+          img.parentElement.target = "_blank";
+          img.parentElement.rel = "noopener noreferrer";
           currentCard.appendChild(img.parentElement);
         } else {
 
