@@ -2,19 +2,17 @@
 {{/* Mapa das espécies de diatomáceas descritas no Brasil.
    Dados: assets/especies.csv (";", uma linha por espécie/artigo), mantido pela Rede;
    scripts/especies.py acrescenta sugestões com revisado = "não".
-   No site publicado só entram linhas com revisado = "sim". No servidor local
-   (serve_site / hugo server) as não revisadas também aparecem, para revisão. */}}
-{{ $rascunho := hugo.IsServer }}
+   Toda linha com latitude e longitude aparece no mapa; a coluna "revisado"
+   serve só para a Rede controlar o que já conferiu. */}}
 {{ $linhas := slice }}
 {{ with resources.Get "especies.csv" }}
   {{ range $i, $r := . | transform.Unmarshal (dict "delimiter" ";") }}
     {{ if and (gt $i 0) (ge (len $r) 9) }}
-      {{ $revisado := in (slice "sim" "s" "yes" "sí") (lower (trim (index $r 8) " ")) }}
-      {{ if and (index $r 3) (index $r 4) (or $revisado $rascunho) }}
+      {{ if and (index $r 3) (index $r 4) }}
         {{ $linhas = $linhas | append (dict
             "especie" (index $r 0) "local" (index $r 1) "uf" (index $r 2)
             "lat" (float (replace (index $r 3) "," ".")) "lon" (float (replace (index $r 4) "," "."))
-            "ano" (index $r 5) "titulo" (index $r 6) "link" (index $r 7) "revisado" $revisado) }}
+            "ano" (index $r 5) "titulo" (index $r 6) "link" (index $r 7)) }}
       {{ end }}
     {{ end }}
   {{ end }}
@@ -83,7 +81,6 @@
   .sp-hint-mouse { display: none; }
   .sp-hint-touch { display: inline; }
 }
-.sp-draft-note { display: block; color: #b45309; font-size: .75rem; }
 .sp-map .sp-home { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #05333d; background: #fff; cursor: pointer; border: 0; font-size: 14px; }
 .sp-map .sp-home:hover { background: #f4f4f4; }
 .sp-empty-title { font-size: 2rem; font-weight: 700; color: #05333d; margin: 3rem 0 1rem; }
@@ -113,7 +110,6 @@
     <p class="sp-hint" aria-hidden="true">
       <span class="sp-hint-mouse">{{ i18n "speciesHint" }}</span>
       <span class="sp-hint-touch">{{ i18n "speciesHintTouch" }}</span>
-      {{ if $rascunho }}<span class="sp-draft-note">{{ i18n "speciesDraftNote" }}</span>{{ end }}
     </p>
   </div>
 
@@ -200,7 +196,6 @@
 
     lista.forEach(function (g) {
       var n = g.itens.length, nome = g.local + (g.uf ? " (" + g.uf + ")" : "");
-      // revisados ou não, todos em verde: na prévia local o mapa já tem a cara final
       var base = { radius: raio(n), fillColor: COR.verde, fillOpacity: .78, color: "#fff", weight: 1.5 };
       var ponto = L.circleMarker([g.lat, g.lon], base).addTo(mapa);
 

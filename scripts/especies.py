@@ -6,8 +6,9 @@ cujo título indica espécie/gênero novo, tenta deduzir o local pelo título e
 ACRESCENTA ao fim da planilha só os artigos que ainda não estão lá, com
 revisado = "não". Nada que já está na planilha é alterado.
 
-A Rede revisa cada linha (espécie, localidade-tipo, coordenadas) e muda
-revisado para "sim": só essas aparecem no mapa do site publicado.
+Toda linha com latitude e longitude aparece no mapa do site. A Rede revisa
+cada linha (espécie, localidade-tipo, coordenadas) e marca revisado = "sim"
+para controlar o que já foi conferido.
 
 Uso:  python scripts/especies.py          (acrescenta sugestões novas)
       python scripts/especies.py --test   (só confere as regras)
